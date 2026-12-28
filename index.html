@@ -3,93 +3,179 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Love Heart ❤️</title>
 <style>
-*{margin:0;padding:0}
-body{background:#4a0012;overflow:hidden;touch-action:none}
-canvas{display:block}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ background:#4a0012;
+ overflow:hidden;
+ touch-action:none;
+ font-family:Arial,sans-serif;
+}
+canvas{display:block;width:100vw;height:100vh}
+#subtitle{
+ position:fixed;
+ bottom:65px;
+ left:0;
+ width:100%;
+ text-align:center;
+ color:white;
+ font-size:27px;
+ font-weight:bold;
+ text-shadow:0 0 10px #ff1744,0 0 25px #ff1744;
+ pointer-events:none;
+ padding:0 15px;
+}
+#hint{
+ position:fixed;
+ top:25px;
+ width:100%;
+ text-align:center;
+ color:#ffffff99;
+ font-size:13px;
+ pointer-events:none;
+}
 </style>
 </head>
 <body>
+
 <canvas id="c"></canvas>
+<div id="hint">❤️ Жазууну бас · Эки манжа менен жакындат</div>
+<div id="subtitle">Я тебя люблю ❤️</div>
+
 <script>
 const c=document.getElementById("c");
 const ctx=c.getContext("2d");
+
 let W,H;
 function resize(){
  W=c.width=innerWidth;
  H=c.height=innerHeight;
 }
 resize();
-onresize=resize;
+window.addEventListener("resize",resize);
 
 const words=[
-"Я тебя люблю","I love you","Je t'aime",
-"Te amo","Ti amo","Мен сени сүйөм",
-"愛してる","我爱你","أحبك",
-"Seni seviyorum","사랑해"
+"Я тебя люблю",
+"I love you",
+"Je t'aime",
+"Te amo",
+"Ti amo",
+"Ich liebe dich",
+"Мен сени сүйөм",
+"愛してる",
+"我爱你",
+"أحبك",
+"Seni seviyorum",
+"사랑해"
 ];
 
 let particles=[];
-let cam=250,target=250,rot=0;
+let cam=80,target=80,rot=0;
+let selected="Я тебя люблю ❤️";
 
-for(let i=0;i<320;i++){
+for(let i=0;i<500;i++){
+
  let t=Math.random()*Math.PI*2;
  let s=Math.sqrt(Math.random());
- let hx=16*Math.pow(Math.sin(t),3)*s*11;
- let hy=(13*Math.cos(t)-5*Math.cos(2*t)
- -2*Math.cos(3*t)-Math.cos(4*t))*s*11;
 
- let hz=(Math.random()-.5)*140*(1-s*.5);
+ let hx=16*Math.pow(Math.sin(t),3)*s*11;
+ let hy=(13*Math.cos(t)
+ -5*Math.cos(2*t)
+ -2*Math.cos(3*t)
+ -Math.cos(4*t))*s*11;
+
+ let hz=(Math.random()-.5)*100;
 
  let angle=Math.random()*Math.PI*2;
- let distance=200+Math.random()*350;
+ let distance=250+Math.random()*450;
 
  particles.push({
-  x:hx,y:-hy,z:hz,
+  x:hx,
+  y:-hy,
+  z:hz,
   ox:Math.cos(angle)*distance,
   oy:Math.sin(angle)*distance,
   oz:(Math.random()-.5)*500,
   w:words[i%words.length],
-  px:0,py:0
+  px:0,
+  py:0
  });
 }
 
-addEventListener("wheel",e=>{
- target=Math.max(80,Math.min(600,
- target+e.deltaY*.5));
+function zoom(delta){
+ target=Math.max(80,Math.min(600,target+delta));
+}
+
+window.addEventListener("wheel",e=>{
+ zoom(e.deltaY*.5);
 });
 
 let lastDist=0;
+
 c.addEventListener("touchmove",e=>{
  if(e.touches.length===2){
   e.preventDefault();
+
   let d=Math.hypot(
    e.touches[0].clientX-e.touches[1].clientX,
    e.touches[0].clientY-e.touches[1].clientY
   );
+
   if(lastDist){
-   target=Math.max(80,Math.min(600,
-   target-(d-lastDist)*1.5));
+   zoom(-(d-lastDist)*1.5);
   }
+
   lastDist=d;
  }
 },{passive:false});
 
-c.addEventListener("touchend",()=>lastDist=0);
+c.addEventListener("touchend",()=>{
+ lastDist=0;
+});
+
+function selectWord(mx,my){
+
+ let best=null;
+ let bd=45;
+
+ particles.forEach(o=>{
+  let d=Math.hypot(o.px-mx,o.py-my);
+
+  if(d<bd){
+   bd=d;
+   best=o;
+  }
+ });
+
+ if(best){
+  selected=best.w+" ❤️";
+  document.getElementById("subtitle").textContent=selected;
+ }
+}
+
+c.addEventListener("click",e=>{
+ selectWord(e.clientX,e.clientY);
+});
 
 function draw(){
+
  requestAnimationFrame(draw);
+
  cam+=(target-cam)*.08;
  rot+=.003;
 
  ctx.fillStyle="#4a0012";
  ctx.fillRect(0,0,W,H);
 
- let spread=Math.max(0,Math.min(1,(cam-100)/400));
- let cos=Math.cos(rot),sin=Math.sin(rot);
+ let spread=Math.max(0,Math.min(1,(cam-80)/350));
+
+ let cos=Math.cos(rot);
+ let sin=Math.sin(rot);
 
  let list=particles.map(o=>{
+
   let tx=o.x*(1-spread)+o.ox*spread;
   let ty=o.y*(1-spread)+o.oy*spread;
   let tz=o.z*(1-spread)+o.oz*spread;
@@ -98,12 +184,19 @@ function draw(){
   let rz=tx*sin+tz*cos;
 
   let depth=cam+rz;
+
   let scale=500/depth;
+
+  let px=W/2+rx*scale;
+  let py=H/2+ty*scale;
+
+  o.px=px;
+  o.py=py;
 
   return {
    o,
-   px:W/2+rx*scale,
-   py:H/2+ty*scale,
+   px,
+   py,
    scale,
    depth
   };
@@ -111,16 +204,30 @@ function draw(){
 
  list.sort((a,b)=>b.depth-a.depth);
 
- for(let a of list){
-  if(a.depth<20)continue;
+ list.forEach(a=>{
+
+  if(a.depth<20)return;
 
   let size=Math.max(5,Math.min(19,12*a.scale));
-  ctx.font=`bold ${size}px Arial`;
+
+  ctx.font="bold "+size+"px Arial";
   ctx.textAlign="center";
-  ctx.fillStyle=`rgba(255,${100+Math.floor(100*(1-spread))},${150+Math.floor(70*(1-spread))},${Math.max(.2,1-spread*.6)})`;
+
+  let alpha=Math.max(.25,1-spread*.5);
+
+  ctx.fillStyle=`rgba(255,${100+Math.floor(100*(1-spread))},${150+Math.floor(70*(1-spread))},${alpha})`;
+
+  ctx.shadowColor="#ff1744";
+  ctx.shadowBlur=spread<.2?8:2;
+
   ctx.fillText(a.o.w,a.px,a.py);
- }
+
+ });
+
+ ctx.shadowBlur=0;
+
 }
+
 draw();
 </script>
 </body>
